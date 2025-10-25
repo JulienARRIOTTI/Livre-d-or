@@ -1,0 +1,57 @@
+# Chaque container est considéré comme un service.
+# L'instruction de base d'un fichier docker-compose est "services:"
+services:
+
+    # Nom du service de l'application, c-a-d celui qui contient le code
+    app:
+        # On s'occupe de la création de l'image
+        build:
+            context: . # Utilise le répertoire courant pour le contexte de construction
+            dockerfile: Dockerfile # Spécifie le fichier Dockerfile à utiliser pour la construction de l'image
+
+        # On s'occupe de la création du conteneur/service
+        container_name: livre-d-or-app
+        ports:
+            - "3000:3000" # Mappe le port 3000 de la machine hôte (gauche) au port 3000 du conteneur (droite)
+
+        depends_on:
+            - db # Assure que le service 'db' est démarré avant 'app'
+
+        volumes:
+            # Bind mount du dossier 'src' de l'hôte avec le répertoire '/app/src' dans le conteneur : utile pour le développement pour actualiser le code directement.
+            # Le chemin sur la droite (celui du conteneur) commence par le WORKDIR défini dans le Dockerfile, puis suit le chemin relatif selon l'arborescence du projet.
+            # Idem pour public
+            - ./src:/app/src
+            - ./public:/app/public
+
+    # Nom du service de la base de données, c-a-d celui qui contient PostgreSQL
+    db:
+        # Généralement, pour les images/containers de BDD, avec docker-compose, on ne crée pas de Dockerfile, on configure directement tout dans le docker-compose.yml
+        image: postgres # On cherche l'image de base directement sur Docker Hub
+
+        container_name: livre-d-or-db
+
+        # environment:
+        #     POSTGRES_USER: ${POSTGRES_USER}
+        #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        #     POSTGRES_DB: ${POSTGRES_DB}
+        env_file:
+            # Ici, on récupère toutes les variables d'environnement du .env (même celle dont on se fiche en soit dans ce conteneur de BDD, mais c'est pas grave, elles sont ignorées)
+            - .env
+
+        volumes:
+            # Montage du répertoire ./data dans le répertoire /docker-entrypoint-initdb.d du conteneur.
+            # On crée un lien entre un dossier de notre hôte et un dossier du conteneur.
+            # Cela va permettre aux containers de directement chercher les fichiers SQL là où ils se trouvent pour les exécuter.
+            # C'est ce qu'on appel un "bind mount".
+            - ./data:/docker-entrypoint-initdb.d # Récupère le fichier SQL de création des tables
+            # On ajoute un volume pour stocker les données de la base de données.
+            # On créé un volume nommé livre-d-or-dundee qui fera le lien avec le dossier
+            # /var/lib/postgresql du conteneur.
+            - livre-d-or-dundee:/var/lib/postgresql
+
+
+# Ici, on n'est plus dans la partie services. On est sur une toute autre chose,
+# la création de volumes (d'espace de stockage gérés par Docker sur la machine hôte).
+volumes:
+    livre-d-or-dundee:

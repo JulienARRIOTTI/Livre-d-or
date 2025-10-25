@@ -1,0 +1,15 @@
+FROM postgres
+
+# On ajoute les variables d'environnement servant à la configuration de PostgreSQL
+# L'image Docker postgres utilise ces variables pour initialiser la base de données (pas besoins de faire nous même le CREATE ROLE et le CREATE DATABASE)
+ENV POSTGRES_USER=livre_d_or
+ENV POSTGRES_PASSWORD=admin
+ENV POSTGRES_DB=livre_d_or
+
+# On veut créer les tables de la base de données à partir d'un fichier SQL
+# Dans les conteneurs utilisant l'image postgres, il y a
+# un répertoire spécial dans lequel on peut mettre des fichiers
+# SQL qui seront exécutés automatiquement : /docker-entrypoint-initdb.d
+COPY ./data/createTables.sql /docker-entrypoint-initdb.d/
+
+EXPOSE 5432
